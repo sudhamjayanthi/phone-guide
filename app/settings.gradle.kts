@@ -4,4 +4,3 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "Phone Guide"
-include(":app")

@@ -2,21 +2,7 @@
     <string name="service_name">Phone Guide</string>
     <string name="service_description">Shows instructions and highlights verified camera controls. You tap the controls yourself.</string>
     <string name="guide_repeat">Repeat</string>
-    <string name="guide_help">Help</string>
     <string name="guide_stop">Stop guide</string>
-    <string name="guide_photo_manual">Choose Photo mode, then tap the shutter button to take a picture.</string>
-    <string name="guide_video_manual">Choose Video mode, then tap the record button. Tap stop when finished.</string>
-    <string name="guide_camera_help">If you cannot find a control, use the labels in your camera app. Tap Help again to return to the current step.</string>
-    <string name="guide_photo_tap">Tap the highlighted shutter button to take a photo.</string>
-    <string name="guide_video_tap">Tap the highlighted record button to start recording.</string>
-    <string name="guide_video_stop">Tap the highlighted stop button to finish recording.</string>
-    <string name="guide_camera_save">Tap the highlighted checkmark to save.</string>
-    <string name="guide_text_display">Tap the highlighted Display size and text row.</string>
-    <string name="guide_text_increase">Tap the highlighted plus next to Font size.</string>
-    <string name="guide_text_complete">Text is bigger. You can go back to Phone Guide.</string>
-    <string name="guide_text_limit">Font size is already at its largest setting.</string>
-    <string name="guide_text_help">Font size changes the size of letters. Use its plus button to make the text bigger.</string>
-    <string name="guide_text_display_manual">Find and open Display size and text.</string>
-    <string name="guide_text_increase_manual">Find Font size and tap its plus button.</string>
-    <string name="guide_text_scroll">Swipe up to find Display size and text.</string>
+    <string name="guide_planning">Looking at this screen…</string>
+    <string name="guide_unavailable">No step is available for this screen yet.</string>
 </resources>

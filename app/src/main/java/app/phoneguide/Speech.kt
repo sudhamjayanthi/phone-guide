@@ -1,5 +1,12 @@
 package app.phoneguide
 
+import android.media.AudioFormat
+import android.media.AudioRecord
+import android.media.MediaRecorder
+import android.os.Handler
+import android.os.Looper
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -15,8 +22,6 @@ internal fun String.words(en: String, te: String, hi: String) = when (this) {
     else -> en
 }
 
-internal fun taskFromSpeech(phrase: String): GuideTask? = LocalIntentClassifier.classify(phrase)
-
 internal class Speech(private val context: Context) {
     private var recognizer: SpeechRecognizer? = null
     private var speaker: TextToSpeech? = null
@@ -25,11 +30,86 @@ internal class Speech(private val context: Context) {
     private var pendingSpeech: Pair<String, String>? = null
     private var speechFailure: (() -> Unit)? = null
 
-    val canListen: Boolean get() = Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
+    private val worker = Executors.newSingleThreadExecutor()
+    private val main = Handler(Looper.getMainLooper())
+    private class Recording {
+        val cancelled = AtomicBoolean(false)
+        var recorder: AudioRecord? = null
+        var handle: Long = 0
+    }
+    private var recording: Recording? = null
+    val canListen: Boolean get() = OfflineVoice.available(context) ||
+        (Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(context))
+    val engineName: String get() = OfflineVoice.model(context)?.name ?: "Android offline voice"
 
-    fun listen(language: String, received: (String?) -> Unit) {
+    private fun recordOffline(language: String, processing: () -> Unit, received: (String?) -> Unit) {
+        val session = Recording()
+        recording = session
+        worker.execute {
+            var result: String? = null
+            try {
+                val minimum = AudioRecord.getMinBufferSize(16000, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+                require(minimum > 0)
+                val audio = AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, 16000,
+                    AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(minimum * 2, 6400))
+                synchronized(session) { session.recorder = audio }
+                check(audio.state == AudioRecord.STATE_INITIALIZED)
+                if (!session.cancelled.get()) audio.startRecording()
+                val all = FloatArray(16000 * 15)
+                val chunk = ShortArray(1600)
+                var count = 0
+                var lastVoice = 0
+                var voiced = 0
+                while (!session.cancelled.get() && count < all.size) {
+                    val read = audio.read(chunk, 0, minOf(chunk.size, all.size - count))
+                    check(read > 0)
+                    var energy = 0.0
+                    for (i in 0 until read) { val v = chunk[i].toInt(); energy += v.toDouble() * v }
+                    if (kotlin.math.sqrt(energy / read) > 220) { lastVoice = count + read; voiced += read }
+                    for (i in 0 until read) all[count + i] = chunk[i] / 32768f
+                    count += read
+                    if (voiced >= 3200 && count - lastVoice >= 19200) break
+                    if (voiced == 0 && count >= 16000 * 6) break
+                }
+                synchronized(session) {
+                    if (audio.recordingState == AudioRecord.RECORDSTATE_RECORDING) audio.stop()
+                    audio.release()
+                    session.recorder = null
+                }
+                if (!session.cancelled.get() && voiced >= 3200) {
+                    main.post { if (recording === session && !closed) processing() }
+                    val model = checkNotNull(OfflineVoice.model(context))
+                    val handle = OfflineVoice.load(model.absolutePath)
+                    check(handle != 0L)
+                    synchronized(session) { session.handle = handle }
+                    if (!session.cancelled.get()) result = OfflineVoice.transcribe(handle, all.copyOf(count), language).trim().takeIf { it.isNotBlank() }
+                }
+            } catch (_: Exception) {
+                result = null
+            } finally {
+                synchronized(session) {
+                    session.recorder?.let { audio -> runCatching { audio.stop() }; audio.release() }
+                    session.recorder = null
+                    if (session.handle != 0L) OfflineVoice.free(session.handle)
+                    session.handle = 0
+                }
+                main.post {
+                    if (recording === session && !session.cancelled.get() && !closed) {
+                        recording = null
+                        received(result)
+                    }
+                }
+            }
+        }
+    }
+
+    fun listen(language: String, processing: () -> Unit = {}, received: (String?) -> Unit) {
         cancelListening()
         stopSpeaking()
+        if (OfflineVoice.available(context)) {
+            recordOffline(language, processing, received)
+            return
+        }
         if (Build.VERSION.SDK_INT < 31 || !SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) {
             received(null)
             return
@@ -65,6 +145,13 @@ internal class Speech(private val context: Context) {
     }
 
     fun cancelListening() {
+        val session = recording
+        recording = null
+        if (session != null) synchronized(session) {
+            session.cancelled.set(true)
+            session.recorder?.let { runCatching { it.stop() } }
+            if (session.handle != 0L) OfflineVoice.cancel(session.handle)
+        }
         val current = recognizer
         recognizer = null
         current?.destroy()
@@ -113,5 +200,6 @@ internal class Speech(private val context: Context) {
         cancelListening()
         stopSpeaking()
         speaker?.shutdown()
+        worker.shutdown()
     }
 }

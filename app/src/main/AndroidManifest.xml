@@ -2,20 +2,17 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <uses-feature android:name="android.hardware.microphone" android:required="false"/>
     <queries>
+        <package android:name="com.android.settings"/>
         <package android:name="com.google.android.youtube"/>
-        <intent><action android:name="android.settings.DISPLAY_SETTINGS"/></intent>
         <package android:name="com.whatsapp"/>
         <package android:name="com.whatsapp.w4b"/>
-        <intent><action android:name="android.media.action.IMAGE_CAPTURE"/></intent>
-        <intent><action android:name="android.media.action.VIDEO_CAPTURE"/></intent>
-        <intent><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="https"/></intent>
+        <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.HOME"/></intent>
+        <intent><action android:name="android.media.action.STILL_IMAGE_CAMERA"/></intent>
+        <intent><action android:name="android.settings.SETTINGS"/></intent>
         <intent><action android:name="android.speech.RecognitionService"/></intent>
         <intent><action android:name="android.intent.action.TTS_SERVICE"/></intent>
     </queries>
     <application android:allowBackup="false" android:label="Phone Guide" android:icon="@drawable/ic_guide" android:theme="@android:style/Theme.Material.Light.NoActionBar">
-        <provider android:name="androidx.core.content.FileProvider" android:authorities="app.phoneguide.captures" android:exported="false" android:grantUriPermissions="true">
-            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/capture_paths"/>
-        </provider>
         <activity android:name=".MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
         </activity>

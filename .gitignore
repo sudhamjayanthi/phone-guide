@@ -1,5 +1,8 @@
 .gradle/
 .kotlin/
+**/.cxx/
+*.litertlm
+ggml-*.bin
 .idea/
 **/build/
 local.properties

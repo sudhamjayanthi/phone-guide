@@ -2,21 +2,7 @@
     <string name="service_name">फ़ोन गाइड</string>
     <string name="service_description">कैमरे के निर्देश दिखाता है और पहचाने गए बटन पर निशान लगाता है। बटन आप ख़ुद दबाते हैं।</string>
     <string name="guide_repeat">फिर सुनें</string>
-    <string name="guide_help">मदद</string>
     <string name="guide_stop">गाइड बंद करें</string>
-    <string name="guide_photo_manual">फ़ोटो मोड चुनें और फ़ोटो लेने के लिए शटर बटन दबाएँ।</string>
-    <string name="guide_video_manual">वीडियो मोड चुनें और रिकॉर्ड बटन दबाएँ। रिकॉर्डिंग पूरी होने पर स्टॉप बटन दबाएँ।</string>
-    <string name="guide_camera_help">अगर बटन न मिले, तो कैमरा ऐप में बटन के नाम देखें। मौजूदा निर्देश पर लौटने के लिए मदद फिर दबाएँ।</string>
-    <string name="guide_photo_tap">फ़ोटो लेने के लिए निशान वाला शटर बटन दबाएँ।</string>
-    <string name="guide_video_tap">रिकॉर्डिंग शुरू करने के लिए निशान वाला रिकॉर्ड बटन दबाएँ।</string>
-    <string name="guide_video_stop">रिकॉर्डिंग पूरी करने के लिए निशान वाला स्टॉप बटन दबाएँ।</string>
-    <string name="guide_camera_save">सहेजने के लिए निशान वाले सही के बटन को दबाएँ।</string>
-    <string name="guide_text_display">निशान वाली डिसप्ले का साइज़ और टेक्स्ट पंक्ति पर टैप करें।</string>
-    <string name="guide_text_increase">फ़ॉन्ट साइज़ के पास निशान वाला प्लस बटन दबाएँ।</string>
-    <string name="guide_text_complete">टेक्स्ट बड़ा हो गया है। आप फ़ोन गाइड पर वापस जा सकते हैं।</string>
-    <string name="guide_text_limit">फ़ॉन्ट साइज़ पहले से सबसे बड़ा है।</string>
-    <string name="guide_text_help">फ़ॉन्ट साइज़ अक्षरों का आकार बदलता है। अक्षर बड़े करने के लिए उसका प्लस बटन दबाएँ।</string>
-    <string name="guide_text_display_manual">डिसप्ले का साइज़ और टेक्स्ट सेटिंग ढूँढकर खोलें।</string>
-    <string name="guide_text_increase_manual">फ़ॉन्ट साइज़ ढूँढें और उसका प्लस बटन दबाएँ।</string>
-    <string name="guide_text_scroll">डिसप्ले का साइज़ और टेक्स्ट ढूँढने के लिए ऊपर स्वाइप करें।</string>
+    <string name="guide_planning">इस स्क्रीन को देख रहा हूँ…</string>
+    <string name="guide_unavailable">इस स्क्रीन के लिए अभी कोई निर्देश उपलब्ध नहीं है।</string>
 </resources>

@@ -2,14 +2,14 @@ package app.phoneguide
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
-import android.content.pm.ApplicationInfo
-import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.Rect
+import android.graphics.drawable.GradientDrawable
+import android.util.Log
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -19,33 +19,26 @@ import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityManager
-import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import java.util.Locale
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
-/** Offers read-only guidance for the selected camera or system Settings task. */
 class GuideService : AccessibilityService() {
     companion object {
-        private const val CAMERA_PACKAGE = "com.android.camera2"
-        private const val CAMERA_VERSION = 20_002_000L
-        private const val DONE = "com.android.camera2:id/done_button"
-        private const val SHUTTER = "com.android.camera2:id/shutter_button"
-        private const val RECORDING_TIME = "com.android.camera2:id/recording_time"
-
         private var instance: GuideService? = null
         private var request: Request? = null
         val connected: Boolean get() = instance != null
 
-        fun prepare(task: String, packageName: String?, language: String) {
-            request = when {
-                task == "larger_text" && packageName == SettingsGuide.PACKAGE ->
-                    Request(task, packageName, language)
-                task in setOf("photo", "video") && packageName != null ->
-                    Request(task, packageName, language)
-                else -> null
-            }
+        fun teach(goal: String, language: String) {
+            request = Request(goal.trim().take(250), language)
             instance?.updateSession()
         }
 
@@ -55,24 +48,23 @@ class GuideService : AccessibilityService() {
         }
     }
 
-    private data class Request(val task: String, val packageName: String, val language: String)
-    private data class Target(val bounds: Rect, val instruction: Int)
-
+    private data class Request(val goal: String, val language: String)
     private val handler = Handler(Looper.getMainLooper())
-    private val idlePackage = "app.phoneguide"
+    private val scope = CoroutineScope(Dispatchers.Main.immediate + SupervisorJob())
     private lateinit var windows: WindowManager
+    private var reader: GuideScreenReader? = null
+    private var model: LocalGuideModel? = null
+    private var speech: Speech? = null
     private var panel: LinearLayout? = null
     private var status: TextView? = null
     private var highlight: View? = null
-    private var target: Target? = null
-    private var currentInstruction = 0
-    private var help = false
-    private var speech: Speech? = null
-    private var verifiedCamera = false
-    private var settingsGuide: SettingsGuide? = null
-    private var lastSettingsScreen: Long? = null
-    private var settingsInstruction: Int? = null
-    private val refresh = Runnable { inspectScreen() }
+    private var highlightedBounds: Rect? = null
+    private var screen: GuideScreenReader.Screen? = null
+    private var decision: GuideDecision? = null
+    private var planning: Job? = null
+    private var lastSeen = 0L
+    private var waitingUntil = 0L
+    private val refresh = Runnable { inspect() }
 
     override fun onServiceConnected() {
         windows = getSystemService(WINDOW_SERVICE) as WindowManager
@@ -81,203 +73,181 @@ class GuideService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        val current = request ?: return
-        if (event?.packageName?.toString() != current.packageName) return
-        // Run on the next loop so the active root and its layout reflect the event.
-        handler.removeCallbacks(refresh)
-        handler.post(refresh)
-    }
-
-    override fun onInterrupt() { stop() }
-
-    override fun onConfigurationChanged(newConfig: Configuration) {
-        super.onConfigurationChanged(newConfig)
-        if (panel != null) {
-            removeOverlays()
-            handler.post(refresh)
+        if (event?.packageName?.toString() in reader?.packages.orEmpty()) {
+            if (!handler.hasCallbacks(refresh)) handler.postDelayed(refresh, 120)
         }
     }
 
-    override fun onDestroy() {
-        handler.removeCallbacksAndMessages(null)
+    override fun onInterrupt() = stop()
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
         removeOverlays()
-        speech?.close()
-        speech = null
-        instance = null
+        handler.post(refresh)
+    }
+
+    override fun onDestroy() {
         request = null
+        instance = null
+        handler.removeCallbacksAndMessages(null)
+        scope.cancel()
+        model?.close()
+        speech?.close()
+        removeOverlays()
         super.onDestroy()
     }
 
     private fun updateSession() {
         handler.removeCallbacks(refresh)
+        planning?.cancel()
+        planning = null
+        screen = null
+        decision = null
+        lastSeen = 0L
         removeOverlays()
-        verifiedCamera = request?.packageName == CAMERA_PACKAGE && isVerifiedCamera()
-        settingsGuide = if (request?.task == "larger_text") SettingsGuide(this, fontScale()) else null
-        lastSettingsScreen = null
-        settingsInstruction = null
+        reader = request?.let { GuideScreenReader(this, fontScale()) }
         serviceInfo = serviceInfo.apply {
-            // Keep Android from delivering other applications' events to the service.
-            packageNames = arrayOf(request?.packageName ?: idlePackage)
+            packageNames = reader?.packages?.takeIf { it.isNotEmpty() }?.toTypedArray() ?: arrayOf(packageName)
+        }
+        if (reader != null) {
+            waitingUntil = SystemClock.uptimeMillis() + 8_000
+            handler.postDelayed(refresh, 200)
         }
     }
 
-    private fun inspectScreen() {
+    private fun inspect() {
         val current = request ?: return
-        val root = rootInActiveWindow
-        try {
-            val settings = settingsGuide
-            if (settings != null) {
-                inspectSettings(current, settings, root?.takeIf { it.packageName?.toString() == current.packageName })
-            } else if (root == null || root.packageName?.toString() != current.packageName) {
-                removeOverlays()
-            } else {
-                if (panel == null) showPanel(current)
-                updateTarget(findTarget(current, root))
-            }
-        } finally {
-            root?.recycle()
-        }
-        // A system dialog or another app may take focus without a matching event.
-        handler.removeCallbacks(refresh)
-        if (panel != null || lastSettingsScreen != null) handler.postDelayed(refresh, 350)
-    }
-
-    private fun inspectSettings(current: Request, guide: SettingsGuide, root: AccessibilityNodeInfo?) {
-        val step = root?.let { guide.inspect(it, fontScale()) }
+        val latest = snapshot()
         val now = SystemClock.uptimeMillis()
-        if (step == null) {
-            removeOverlays()
-            val last = lastSettingsScreen ?: return
-            if (now - last >= 800) stop()
-            return
+        if (latest != null && screen?.snapshot != latest.snapshot) {
+            Log.i("PhoneGuideScreen", "controls=${latest.snapshot.controls.size}; scroll=${latest.snapshot.canScroll}")
         }
-        lastSettingsScreen = now
-        if (panel == null) showPanel(current)
-        val bounds = step.bounds?.takeIf(::validBounds)
-        settingsInstruction = if (bounds == null) step.fallback else step.instruction
-        updateTarget(bounds?.let { Target(it, step.instruction) })
+        if (latest == null) {
+            planning?.cancel()
+            planning = null
+            screen = null
+            decision = null
+            removeOverlays()
+            if ((lastSeen > 0 && now - lastSeen > 1_200) || (lastSeen == 0L && now > waitingUntil)) {
+                stop()
+                return
+            }
+        } else {
+            lastSeen = now
+            if (panel == null) showPanel(current)
+            val previous = screen
+            screen = latest
+            if (previous?.snapshot != latest.snapshot) plan(current, latest.snapshot)
+            else decision?.let { showDecision(current, latest, it) }
+        }
+        handler.removeCallbacks(refresh)
+        handler.postDelayed(refresh, 350)
     }
 
-    private fun fontScale(): Float = Settings.System.getFloat(
-        contentResolver, Settings.System.FONT_SCALE, resources.configuration.fontScale
-    )
+    private fun snapshot(): GuideScreenReader.Screen? {
+        val active = reader ?: return null
+        val root = rootInActiveWindow ?: return null
+        return try {
+            if (root.packageName?.toString() in active.packages) active.read(root, fontScale(), ::validBounds) else null
+        } finally { root.recycle() }
+    }
+
+    private fun plan(current: Request, observed: GuideSnapshot) {
+        planning?.cancel()
+        decision = null
+        setHighlight(null)
+        speech?.stopSpeaking()
+        showStatus(current, copy(current, R.string.guide_planning), false)
+        planning = scope.launch {
+            val result = try {
+                val planner = model ?: LocalGuideModel(this@GuideService).also { model = it }
+                planner.next(current.goal, current.language, observed)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Log.e("PhoneGuideModel", "inference_error=${error.javaClass.simpleName}")
+                null
+            }
+            val visible = snapshot()
+            if (request !== current || visible?.snapshot != observed) return@launch
+            if (result == null || result.instruction.isBlank() ||
+                (result.controlId != null && observed.controls.none { it.id == result.controlId })) {
+                showStatus(current, copy(current, R.string.guide_unavailable))
+                return@launch
+            }
+            decision = result
+            showDecision(current, visible, result)
+        }
+    }
+
+    private fun showDecision(current: Request, latest: GuideScreenReader.Screen, plan: GuideDecision) {
+        val index = latest.snapshot.controls.indexOfFirst { it.id == plan.controlId }
+        val target = latest.controls.getOrNull(index)?.bounds
+        panel?.let { card ->
+            val occupied = Rect()
+            card.getGlobalVisibleRect(occupied)
+            if (target != null && Rect.intersects(target, occupied)) {
+                val params = card.layoutParams as WindowManager.LayoutParams
+                params.gravity = if (target.centerY() > resources.displayMetrics.heightPixels / 2) Gravity.TOP else Gravity.BOTTOM
+                params.y = dp(24)
+                windows.updateViewLayout(card, params)
+            }
+        }
+        setHighlight(target)
+        showStatus(current, plan.instruction.take(150))
+    }
 
     private fun showPanel(current: Request) {
-        panel = LinearLayout(this).apply {
+        val view = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), dp(4), dp(12), dp(4))
-            setBackgroundColor(Color.rgb(25, 33, 48))
+            setPadding(dp(20), dp(14), dp(20), dp(8))
+            background = GradientDrawable().apply {
+                setColor(Color.WHITE)
+                cornerRadius = dp(22).toFloat()
+                setStroke(dp(1), Color.rgb(218, 220, 224))
+            }
+            elevation = dp(8).toFloat()
             status = TextView(this@GuideService).also {
-                it.setTextColor(Color.WHITE)
-                it.textSize = 16f
+                it.setTextColor(Color.rgb(24, 27, 32))
+                it.textSize = 23f
                 it.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
                 addView(it)
             }
             addView(LinearLayout(this@GuideService).apply {
-                addView(control(current, R.string.guide_repeat) {
-                    readInstruction(current, repeat = true)
-                })
-                addView(control(current, R.string.guide_help) {
-                    help = !help
-                    updateInstruction()
-                })
+                addView(control(current, R.string.guide_repeat) { speakStatus(current, true) })
                 addView(control(current, R.string.guide_stop) { stop() })
             })
         }
-        windows.addView(panel, WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT,
+        windows.addView(view, WindowManager.LayoutParams(
+            resources.displayMetrics.widthPixels - dp(24), WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT
-        ).apply { gravity = Gravity.TOP })
+        ).apply {
+            gravity = Gravity.BOTTOM
+            y = dp(24)
+            title = "Phone Guide instructions"
+        })
+        panel = view
     }
 
     private fun control(current: Request, label: Int, onClick: () -> Unit) = Button(this).apply {
-        text = localized(current, label)
+        text = copy(current, label)
         isAllCaps = false
         minWidth = 0
+        minHeight = dp(48)
+        textSize = 16f
         layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         setOnClickListener { onClick() }
     }
 
-    @Suppress("DEPRECATION")
-    private fun isVerifiedCamera(): Boolean = try {
-        val camera = packageManager.getPackageInfo(CAMERA_PACKAGE, 0)
-        camera.longVersionCode == CAMERA_VERSION &&
-            (camera.applicationInfo?.flags ?: 0) and ApplicationInfo.FLAG_SYSTEM != 0
-    } catch (_: PackageManager.NameNotFoundException) {
-        false
+    private fun showStatus(current: Request, text: String, speak: Boolean = true) {
+        val view = status ?: return
+        if (view.text.toString() == text) return
+        view.text = text
+        if (speak) speakStatus(current)
     }
 
-    private fun findTarget(current: Request, root: AccessibilityNodeInfo): Target? {
-        if (!verifiedCamera) return null
-        controlBounds(root, DONE)?.let { return Target(it, R.string.guide_camera_save) }
-        val shutter = controlBounds(root, SHUTTER) ?: return null
-        val instruction = when {
-            current.task == "photo" -> R.string.guide_photo_tap
-            recording(root) -> R.string.guide_video_stop
-            else -> R.string.guide_video_tap
-        }
-        return Target(shutter, instruction)
-    }
-
-    private fun recording(root: AccessibilityNodeInfo): Boolean {
-        // Camera2 displays this node only during recording. Its text is never read.
-        val indicators = root.findAccessibilityNodeInfosByViewId(RECORDING_TIME)
-        try {
-            return indicators.any { it.isVisibleToUser }
-        } finally {
-            indicators.forEach { it.recycle() }
-        }
-    }
-
-    private fun controlBounds(root: AccessibilityNodeInfo, id: String): Rect? {
-        val candidates = root.findAccessibilityNodeInfosByViewId(id)
-        try {
-            val node = candidates.singleOrNull { it.isVisibleToUser && it.isEnabled && it.isClickable }
-                ?: return null
-            val bounds = Rect().also(node::getBoundsInScreen)
-            return bounds.takeIf(::validBounds)
-        } finally {
-            candidates.forEach { it.recycle() }
-        }
-    }
-
-    private fun validBounds(bounds: Rect): Boolean {
-        val panelBounds = Rect()
-        panel?.getGlobalVisibleRect(panelBounds)
-        return bounds.width() >= dp(24) && bounds.height() >= dp(24) &&
-            !Rect.intersects(bounds, panelBounds)
-    }
-
-    private fun updateTarget(newTarget: Target?) {
-        if (target == newTarget) {
-            updateInstruction()
-            return
-        }
-        target = newTarget
-        highlight?.let(windows::removeView)
-        highlight = null
-        newTarget?.let { showHighlight(it.bounds) }
-        updateInstruction()
-    }
-
-    private fun updateInstruction() {
-        val current = request ?: return
-        val instruction = when {
-            help && current.task == "larger_text" -> R.string.guide_text_help
-            help -> R.string.guide_camera_help
-            current.task == "larger_text" -> settingsInstruction ?: return
-            else -> target?.instruction ?: if (current.task == "photo") R.string.guide_photo_manual
-                else R.string.guide_video_manual
-        }
-        if (currentInstruction != instruction) {
-            currentInstruction = instruction
-            status?.text = localized(current, instruction)
-            readInstruction(current)
-        }
-    }
-
-    private fun readInstruction(current: Request, repeat: Boolean = false) {
+    private fun speakStatus(current: Request, repeat: Boolean = false) {
         val message = status?.text ?: return
         val accessibility = getSystemService(AccessibilityManager::class.java)
         if (accessibility.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_SPOKEN).isNotEmpty()) {
@@ -288,46 +258,60 @@ class GuideService : AccessibilityService() {
         }
     }
 
-    private fun showHighlight(bounds: Rect) {
-        highlight = object : View(this) {
+    private fun validBounds(bounds: Rect): Boolean {
+        val display = resources.displayMetrics
+        return bounds.width() >= dp(24) && bounds.height() >= dp(24) &&
+            bounds.left >= 0 && bounds.top >= 0 && bounds.right <= display.widthPixels &&
+            bounds.bottom <= display.heightPixels
+    }
+
+    private fun setHighlight(bounds: Rect?) {
+        if (highlightedBounds == bounds) return
+        highlight?.let(windows::removeView)
+        highlight = null
+        highlightedBounds = bounds
+        if (bounds == null) return
+        val ring = object : View(this) {
             private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = Color.rgb(255, 200, 40)
                 style = Paint.Style.STROKE
                 strokeWidth = dp(4).toFloat()
             }
+
             override fun onDraw(canvas: Canvas) {
                 val inset = paint.strokeWidth
-                canvas.drawRoundRect(inset, inset, width - inset, height - inset, dp(14).toFloat(),
-                    dp(14).toFloat(), paint)
+                val radius = dp(14).toFloat()
+                canvas.drawRoundRect(inset, inset, width - inset, height - inset, radius, radius, paint)
             }
         }.apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
-        windows.addView(highlight, WindowManager.LayoutParams(
+        windows.addView(ring, WindowManager.LayoutParams(
             bounds.width(), bounds.height(), WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.LEFT
             x = bounds.left
             y = bounds.top
+            title = "Phone Guide highlight"
             if (android.os.Build.VERSION.SDK_INT >= 30) setFitInsetsTypes(0)
         })
+        highlight = ring
     }
 
     private fun removeOverlays() {
         speech?.stopSpeaking()
-        highlight?.let(windows::removeView)
+        setHighlight(null)
         panel?.let(windows::removeView)
-        highlight = null
         panel = null
         status = null
-        target = null
-        currentInstruction = 0
-        help = false
     }
 
-    private fun localized(current: Request, text: Int): String {
+    private fun fontScale(): Float = Settings.System.getFloat(
+        contentResolver, Settings.System.FONT_SCALE, resources.configuration.fontScale
+    )
+
+    private fun copy(current: Request, text: Int): String {
         val config = Configuration(resources.configuration).apply {
             setLocale(Locale.forLanguageTag(current.language.replace('_', '-')))
         }

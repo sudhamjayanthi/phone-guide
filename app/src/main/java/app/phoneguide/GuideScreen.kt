@@ -1,7 +1,6 @@
 package app.phoneguide
 
 import android.animation.ValueAnimator
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -9,9 +8,6 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -28,14 +24,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -55,34 +49,16 @@ private val scheme = lightColorScheme(primary = Ink, onPrimary = Color.White, se
     surfaceContainerHigh = Paper, outline = Slate)
 @Composable internal fun GuideTheme(content: @Composable () -> Unit) = MaterialTheme(colorScheme = scheme, content = content)
 
-private enum class Symbol { MIC, CAMERA, VIDEO, YOUTUBE, SEARCH, MESSAGE, BACK, DOWN, SOUND }
-private fun GuideTask.symbol() = when (this) {
-    GuideTask.PLAY_VIDEO -> Symbol.YOUTUBE
-    GuideTask.SEARCH_YOUTUBE -> Symbol.SEARCH
-    GuideTask.TAKE_PHOTO -> Symbol.CAMERA
-    GuideTask.RECORD_VIDEO -> Symbol.VIDEO
-    GuideTask.INCREASE_TEXT -> Symbol.SEARCH
-    GuideTask.WHATSAPP_MESSAGE -> Symbol.MESSAGE
-}
-
-@Composable private fun Glyph(symbol: Symbol, color: Color = Ink, modifier: Modifier = Modifier.size(28.dp)) {
+@Composable private fun Microphone(modifier: Modifier = Modifier) {
     Canvas(modifier) {
-        val u = size.minDimension / 32f
-        fun p(x: Int, y: Int) = Offset(x * u, y * u)
-        fun line(x: Int, y: Int, x2: Int, y2: Int) = drawLine(color, p(x,y), p(x2,y2), 2.2f*u, StrokeCap.Round)
-        val edge = Stroke(2.2f*u, cap = StrokeCap.Round)
-        fun frame(x:Int,y:Int,w:Int,h:Int,r:Int) = drawRoundRect(color, p(x,y), Size(w*u,h*u), CornerRadius(r*u), style=edge)
-        when (symbol) {
-            Symbol.MIC -> { frame(12,3,8,17,4); drawArc(color,0f,180f,false,p(7,6),Size(18*u,18*u),style=edge); line(16,24,16,29); line(12,29,20,29) }
-            Symbol.CAMERA -> { frame(3,9,26,19,4); line(9,9,11,5); line(11,5,20,5); line(20,5,23,9); drawCircle(color,5*u,p(16,18),style=edge) }
-            Symbol.YOUTUBE -> { frame(2,6,28,20,6); drawPath(Path().apply { moveTo(13*u,11*u); lineTo(21*u,16*u); lineTo(13*u,21*u); close() },color) }
-            Symbol.MESSAGE -> { frame(3,4,26,21,8); line(8,24,7,29); line(7,29,15,25); for (i in 0..2) drawCircle(color,1.35f*u,p(10+i*6,15)) }
-            Symbol.VIDEO -> { frame(2,7,18,18,4); line(20,13,29,8); line(29,8,29,24); line(29,24,20,19) }
-            Symbol.SEARCH -> { drawCircle(color, 8*u, p(13,13), style=edge); line(19,19,28,28) }
-            Symbol.DOWN -> { line(8,13,16,20); line(16,20,24,13) }
-            Symbol.BACK -> { line(26,16,6,16); line(6,16,14,8); line(6,16,14,24) }
-            Symbol.SOUND -> { line(5,12,10,12); line(10,12,17,6); line(17,6,17,26); line(17,26,10,20); line(10,20,5,20); line(5,20,5,12); drawArc(color,-55f,110f,false,p(11,6),Size(17*u,20*u),style=edge) }
-        }
+        val unit = size.minDimension / 32f
+        val color = Color.White
+        val stroke = Stroke(2.2f * unit, cap = StrokeCap.Round)
+        drawRoundRect(color, Offset(12 * unit, 3 * unit), Size(8 * unit, 17 * unit),
+            androidx.compose.ui.geometry.CornerRadius(4 * unit), style = stroke)
+        drawArc(color, 0f, 180f, false, Offset(7 * unit, 6 * unit), Size(18 * unit, 18 * unit), style = stroke)
+        drawLine(color, Offset(16 * unit, 24 * unit), Offset(16 * unit, 29 * unit), stroke.width, StrokeCap.Round)
+        drawLine(color, Offset(12 * unit, 29 * unit), Offset(20 * unit, 29 * unit), stroke.width, StrokeCap.Round)
     }
 }
 
@@ -116,7 +92,7 @@ private fun GuideTask.symbol() = when (this) {
                 }
             }
         }
-        Glyph(Symbol.MIC, Color.White, Modifier.fillMaxSize(.27f))
+        Microphone(Modifier.fillMaxSize(.27f))
     }
 }
 
@@ -143,105 +119,50 @@ private fun GuideTask.symbol() = when (this) {
     }
 }
 
-@Composable private fun TaskRow(title: String, icon: Symbol, enabled: Boolean, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-        .heightIn(min = 66.dp).padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(Mist),
-            contentAlignment = Alignment.Center) { Glyph(icon) }
-        Text(title, Modifier.weight(1f), fontSize = 22.sp, lineHeight = 30.sp, fontWeight = FontWeight.Medium)
-    }
-}
-
-@Composable internal fun GuideScreen(lang: String, task: GuideTask?, input: String, message: String,
-    listening: Boolean, opening: Boolean, cameraGuide: Boolean, select: (GuideTask?) -> Unit,
-    type: (String) -> Unit, talk: () -> Unit, open: (GuideTask) -> Unit,
-    language: () -> Unit, guide: () -> Unit, typeRequest: () -> Unit, read: (GuideTask) -> Unit) {
+@Composable internal fun GuideScreen(
+    lang: String,
+    goal: String,
+    message: String,
+    listening: Boolean,
+    talk: () -> Unit,
+    teach: () -> Unit,
+    language: () -> Unit,
+    setup: () -> Unit,
+    typeRequest: () -> Unit,
+) {
     Surface(Modifier.fillMaxSize(), color = Paper) {
         Column(Modifier.safeDrawingPadding().imePadding().fillMaxSize().padding(horizontal = 24.dp)) {
             Row(Modifier.fillMaxWidth().heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (task == null) {
-                    // The paired dots repeat the light and microphone at pocket size.
-                    Canvas(Modifier.size(24.dp)) {
-                        drawCircle(Ink, size.width*.3f, Offset(size.width*.35f,center.y))
-                        drawCircle(Ink, size.width*.17f, Offset(size.width*.82f,center.y))
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    Text("Phone Guide", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                } else {
-                    TextButton(onClick = { select(null) }) {
-                        Glyph(Symbol.BACK, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(lang.words("Back", "వెనక్కి", "वापस"), fontSize = 17.sp)
-                    }
-                }
-                Spacer(Modifier.weight(1f))
+                Text("Phone Guide", Modifier.weight(1f), fontWeight = FontWeight.Bold, fontSize = 18.sp)
                 TextButton(onClick = language) {
                     Text(lang.words("English", "తెలుగు", "हिन्दी"), fontSize = 17.sp)
-                    Glyph(Symbol.DOWN, modifier = Modifier.size(16.dp))
                 }
             }
-            AnimatedContent(targetState = task, transitionSpec = { fadeIn(tween(210)) togetherWith fadeOut(tween(110)) },
-                label = "task page") { current ->
-                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(top = 16.dp, bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                    if (current == null) {
-                        Heading(lang.words("How can I help?", "ఏం చేద్దాం?", "क्या करना चाहेंगे?"))
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            TalkButton(lang, listening, talk)
-                            TextButton(onClick = typeRequest) {
-                                Text(lang.words("Type instead", "టైప్ చేయండి", "लिखकर बताएँ"), fontSize = 17.sp)
-                            }
-                        }
-                        Notice(message)
-                        Column {
-                            val tasks = listOf(GuideTask.TAKE_PHOTO, GuideTask.RECORD_VIDEO, GuideTask.PLAY_VIDEO,
-                                GuideTask.SEARCH_YOUTUBE, GuideTask.WHATSAPP_MESSAGE)
-                            for (action in tasks) {
-                                TaskRow(action.title(lang), action.symbol(), !opening) { select(action) }
-                                HorizontalDivider(color = Mist)
-                            }
-                        }
-                        TextButton(onClick = guide) {
-                            Text(lang.words("Tap guide", "మార్గదర్శి", "मार्गदर्शन"), fontSize = 16.sp)
-                        }
-                    } else {
-                        Heading(current.title(lang))
-                        if (current.inputLabel(lang) == null) Text(current.instruction(lang), fontSize = 21.sp, lineHeight = 30.sp, color = Slate)
-                        val label = current.inputLabel(lang)
-                        if (label != null) {
-                            val focus = LocalFocusManager.current
-                            OutlinedTextField(input, onValueChange = type, modifier = Modifier.fillMaxWidth(),
-                                label = { Text(label) }, placeholder = { Text(current.hint(lang)) },
-                                shape = RoundedCornerShape(16.dp), maxLines = 4,
-                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                                keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
-                                trailingIcon = { IconButton(onClick = talk, modifier = Modifier.semantics {
-                                    contentDescription = if (listening) lang.words("Stop listening","వినడం ఆపండి","सुनना रोकें")
-                                        else lang.words("Dictate","చెప్పండి","बोलकर लिखें")
-                                }) { Glyph(Symbol.MIC, modifier = Modifier.size(24.dp)) } })
-                            if (listening) Text(lang.words("Listening…","వింటున్నాను…","सुन रहा हूँ…"), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, fontSize = 18.sp)
-                        }
-                        Button(onClick = { open(current) }, enabled = !opening && (label == null || input.isNotBlank()),
-                            shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp)) {
-                            Text(when (current) {
-                                GuideTask.TAKE_PHOTO, GuideTask.RECORD_VIDEO -> lang.words("Open camera", "కెమెరా తెరవండి", "कैमरा खोलें")
-                                GuideTask.INCREASE_TEXT -> if (cameraGuide) lang.words("Open Display settings", "డిస్‌ప్లే సెట్టింగ్‌లు తెరవండి", "डिस्प्ले सेटिंग खोलें") else lang.words("Enable tap guide", "మార్గదర్శిని ఆన్ చేయండి", "मार्गदर्शन चालू करें")
-                                GuideTask.WHATSAPP_MESSAGE -> lang.words("Choose contact", "పరిచయాన్ని ఎంచుకోండి", "संपर्क चुनें")
-                                else -> lang.words("Open YouTube", "YouTube తెరవండి", "YouTube खोलें")
-                            }, fontSize = 21.sp)
-                        }
-                        Notice(message)
-                        TextButton(onClick = { read(current) }) {
-                            Glyph(Symbol.SOUND, modifier = Modifier.size(24.dp)); Spacer(Modifier.width(8.dp))
-                            Text(lang.words("Read aloud", "చదివి వినిపించు", "पढ़कर सुनाएँ"), fontSize = 18.sp)
-                        }
-                        if (current == GuideTask.TAKE_PHOTO || current == GuideTask.RECORD_VIDEO) {
-                            HorizontalDivider(color = Mist)
-                            TextButton(onClick = guide) { Text(if (cameraGuide) lang.words("Camera tap guide is on","కెమెరా మార్గదర్శి ఆన్‌లో ఉంది","कैमरा मार्गदर्शन चालू है")
-                                else lang.words("Set up camera tap guide", "కెమెరా మార్గదర్శిని ఏర్పాటు చేయండి", "कैमरा मार्गदर्शन चालू करें"), fontSize = 17.sp) }
-                        }
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(top = 16.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp),
+            ) {
+                Heading(lang.words("How can I help?", "ఏం చేద్దాం?", "क्या करना चाहेंगे?"))
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    TalkButton(lang, listening, talk)
+                    TextButton(onClick = typeRequest) {
+                        Text(if (goal.isBlank()) lang.words("Type instead", "టైప్ చేయండి", "लिखकर बताएँ")
+                            else lang.words("Edit request", "అభ్యర్థన సవరించండి", "अनुरोध बदलें"), fontSize = 17.sp)
                     }
+                }
+                Notice(message)
+                if (goal.isNotBlank()) {
+                    Text(lang.words("Your request", "మీ అభ్యర్థన", "आपका अनुरोध"), color = Slate, fontSize = 16.sp)
+                    Text(goal, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, fontSize = 24.sp, lineHeight = 32.sp)
+                    Button(
+                        onClick = teach, enabled = !listening, shape = RoundedCornerShape(18.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
+                    ) {
+                        Text(lang.words("Teach me", "నాకు నేర్పించు", "मुझे सिखाएँ"), fontSize = 21.sp)
+                    }
+                }
+                TextButton(onClick = setup) {
+                    Text(lang.words("Accessibility setup", "ఆక్సెసిబిలిటీ ఏర్పాటు", "सुलभता सेटअप"), fontSize = 16.sp)
                 }
             }
         }
@@ -259,8 +180,8 @@ private fun GuideTask.symbol() = when (this) {
         } } }, confirmButton = { TextButton(onClick=dismiss) { Text(lang.words("Close","మూసివేయండి","बंद करें")) } })
 }
 
-@Composable internal fun RequestDialog(lang: String, dismiss: () -> Unit, submit: (String) -> Unit) {
-    var phrase by remember { mutableStateOf("") }
+@Composable internal fun RequestDialog(lang: String, initial: String, dismiss: () -> Unit, submit: (String) -> Unit) {
+    var phrase by remember(initial) { mutableStateOf(initial) }
     fun send() { if (phrase.isNotBlank()) submit(phrase.trim()) }
     AlertDialog(onDismissRequest = dismiss, title = { Text(lang.words("What do you need?", "ఏం కావాలి?", "क्या करना है?")) },
         text = { OutlinedTextField(phrase, { phrase = it }, singleLine = true,
