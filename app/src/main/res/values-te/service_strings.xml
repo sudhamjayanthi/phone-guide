@@ -1,0 +1,22 @@
+<resources>
+    <string name="service_name">ఫోన్ గైడ్</string>
+    <string name="service_description">కెమెరా సూచనలను చూపిస్తుంది. గుర్తించిన కెమెరా బటన్‌లను మీరే నొక్కాలి.</string>
+    <string name="guide_repeat">మళ్లీ చెప్పు</string>
+    <string name="guide_help">సహాయం</string>
+    <string name="guide_stop">గైడ్ ఆపు</string>
+    <string name="guide_photo_manual">ఫోటో మోడ్ ఎంచుకుని, ఫోటో తీయడానికి షట్టర్ బటన్ నొక్కండి.</string>
+    <string name="guide_video_manual">వీడియో మోడ్ ఎంచుకుని, రికార్డ్ బటన్ నొక్కండి. పూర్తయ్యాక స్టాప్ బటన్ నొక్కండి.</string>
+    <string name="guide_camera_help">బటన్ కనబడకపోతే, కెమెరా యాప్‌లోని పేర్లను చూడండి. మునుపటి సూచనకు తిరిగి వెళ్లడానికి సహాయం బటన్‌ను మళ్లీ నొక్కండి.</string>
+    <string name="guide_photo_tap">ఫోటో తీయడానికి గుర్తించిన షట్టర్ బటన్ నొక్కండి.</string>
+    <string name="guide_video_tap">రికార్డింగ్ ప్రారంభించడానికి గుర్తించిన రికార్డ్ బటన్ నొక్కండి.</string>
+    <string name="guide_video_stop">రికార్డింగ్ ముగించడానికి గుర్తించిన స్టాప్ బటన్ నొక్కండి.</string>
+    <string name="guide_camera_save">సేవ్ చేయడానికి గుర్తించిన టిక్ గుర్తును నొక్కండి.</string>
+    <string name="guide_text_display">గుర్తించిన డిస్‌ప్లే పరిమాణం మరియు వచనం వరుసను నొక్కండి.</string>
+    <string name="guide_text_increase">ఫాంట్ పరిమాణం పక్కన గుర్తించిన ప్లస్ బటన్‌ను నొక్కండి.</string>
+    <string name="guide_text_complete">అక్షరాల పరిమాణం పెరిగింది. మీరు ఫోన్ గైడ్‌కు తిరిగి వెళ్లవచ్చు.</string>
+    <string name="guide_text_limit">అక్షరాలు ఇప్పటికే గరిష్ఠ పరిమాణంలో ఉన్నాయి.</string>
+    <string name="guide_text_help">ఫాంట్ పరిమాణం అక్షరాల పరిమాణాన్ని మారుస్తుంది. అక్షరాలను పెద్దవి చేయడానికి దాని ప్లస్ బటన్ నొక్కండి.</string>
+    <string name="guide_text_display_manual">డిస్‌ప్లే పరిమాణం మరియు వచనం సెట్టింగ్‌ను కనుగొని తెరవండి.</string>
+    <string name="guide_text_increase_manual">ఫాంట్ పరిమాణం కనుగొని దాని ప్లస్ బటన్ నొక్కండి.</string>
+    <string name="guide_text_scroll">డిస్‌ప్లే పరిమాణం మరియు వచనం కనిపించే వరకు పైకి స్వైప్ చేయండి.</string>
+</resources>
