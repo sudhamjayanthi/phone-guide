@@ -14,4 +14,13 @@ Phone Guide helps older adults and anyone who wants to become more confident usi
 - Show one actionable step at a time. Ask for help or stop when the next step is unclear.
 - Verify supported phones, languages, and guidance in live tests before claiming they work.
 
+## Design direction
+
+These are the user's design preferences: industrial, raw, super minimal and modern, with abstract depth and beautiful Gemini-like ambient gradient motion.
+Keep the primary interface clean black and white with big, bold, highly legible type; light and dark palettes are both welcome.
+Use clean icons and a few large, familiar buttons readable by an 80-year-old, with correct English, Hindi and Telugu glyphs through system font fallback.
+Make voice the first option, reduce reading, and feel like an easy helper. Avoid accordions, hidden navigation, dense chat and filler labels.
+Show one instruction explaining what to do and why, highlight its target, and let the person make every tap.
+Keep ambient voice illustration secondary to usability and an honestly working core. [Voice panel concept](app/design/voice-panel-concept.png).
+
 The Android project, setup, and product handoff live in [app/](app/README.md).

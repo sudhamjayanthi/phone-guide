@@ -5,6 +5,14 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class GuideDecisionTest {
+    @Test fun acceptsOnlyBoundedGoalInterpretations() {
+        assertEquals(GuideGoal.Objective("Increase text size."), parseGuideGoal("Increase text size."))
+        assertEquals(GuideGoal.Unclear, parseGuideGoal("UNCLEAR"))
+        assertNull(parseGuideGoal(""))
+        assertNull(parseGuideGoal("One step\nAnother step"))
+        assertNull(parseGuideGoal("x".repeat(221)))
+    }
+
     @Test fun acceptsAVisibleControlOrManualInstruction() {
         assertEquals(
             GuideDecision(7, "Tap Display."),

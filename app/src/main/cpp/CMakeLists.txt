@@ -8,7 +8,9 @@ set(WHISPER_BUILD_SERVER OFF CACHE BOOL "" FORCE)
 set(GGML_OPENMP OFF CACHE BOOL "" FORCE)
 set(GGML_NATIVE OFF CACHE BOOL "" FORCE)
 set(GGML_CPU_ARM_ARCH armv8-a CACHE STRING "" FORCE)
-FetchContent_Declare(whisper URL https://github.com/ggml-org/whisper.cpp/archive/refs/tags/v1.8.3.tar.gz)
+FetchContent_Declare(whisper
+    URL https://github.com/ggml-org/whisper.cpp/archive/refs/tags/v1.8.3.tar.gz
+    URL_HASH SHA256=870ba21409cdf66697dc4db15ebdb13bc67037d76c7cc63756c81471d8f1731a)
 FetchContent_MakeAvailable(whisper)
 add_library(phoneguide_voice SHARED voice.cpp)
 target_compile_features(phoneguide_voice PRIVATE cxx_std_17)

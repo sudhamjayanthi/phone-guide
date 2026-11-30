@@ -1,7 +1,7 @@
 plugins {
     id("com.android.application") version "8.10.1"
-    id("org.jetbrains.kotlin.android") version "2.2.21"
-    id("org.jetbrains.kotlin.plugin.compose") version "2.2.21"
+    id("org.jetbrains.kotlin.android") version "2.4.0"
+    id("org.jetbrains.kotlin.plugin.compose") version "2.4.0"
 }
 android {
     namespace = "app.phoneguide"
@@ -27,7 +27,7 @@ kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarg
 dependencies {
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.compose.material3:material3:1.3.1")
-    implementation("com.google.ai.edge.litertlm:litertlm-android:0.16.1")
+    implementation("com.google.ai.edge.litertlm:litertlm-android:0.19.0")
     implementation("com.google.code.gson:gson:2.13.2")
     testImplementation("junit:junit:4.13.2")
 }

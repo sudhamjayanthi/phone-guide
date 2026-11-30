@@ -1,0 +1,12 @@
+.gradle
+.kotlin
+.cxx
+.venv
+build
+artifacts
+local.properties
+**/__pycache__
+**/*.pyc
+**/*.litertlm
+**/ggml-*.bin
+design

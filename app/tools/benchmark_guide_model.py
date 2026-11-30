@@ -34,7 +34,7 @@ CASES = [
 ]
 
 
-def run_case(engine, case):
+def run_case(engine, case, thinking=False):
     name, goal, surface, controls, expected_id, language, expected_done = case
     data = {
         "goal": goal,
@@ -54,8 +54,9 @@ def run_case(engine, case):
     with engine.create_conversation(
         system_message=PROMPT.read_text(encoding="utf-8"),
         automatic_tool_calling=False,
+        thinking_config=lm.ThinkingConfig(enable_thinking=thinking, thinking_token_budget=256 if thinking else -1),
         sampler_config=lm.SamplerConfig(top_k=1, top_p=1.0, temperature=0.0),
-        max_output_tokens=140,
+        max_output_tokens=512 if thinking else 140,
     ) as conversation:
         response = conversation.send_message(
             "Current screen and goal:\n" + json.dumps(data, ensure_ascii=False, separators=(",", ":"))
@@ -86,6 +87,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("model", type=Path, help="Path to the local .litertlm file")
     parser.add_argument("cases", nargs="*", help="Case names to run. Defaults to all cases.")
+    parser.add_argument("--thinking", action="store_true", help="Evaluate bounded model reasoning before the answer.")
     args = parser.parse_args()
     cases = [case for case in CASES if not args.cases or case[0] in args.cases]
     if not cases:
@@ -97,7 +99,7 @@ def main():
         passed = 0
         for case in cases:
             try:
-                passed += run_case(engine, case)
+                passed += run_case(engine, case, args.thinking)
             except Exception as error:
                 print(f"FAIL {case[0]} {error}", flush=True)
     print(f"{passed}/{len(cases)} passed fixture checks.", flush=True)

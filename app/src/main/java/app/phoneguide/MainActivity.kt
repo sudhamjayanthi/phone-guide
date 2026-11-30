@@ -76,7 +76,7 @@ class MainActivity : ComponentActivity() {
             awaitingAudio = false
         }
         fun talk() {
-            if (listening) { speech.cancelListening(); listening = false }
+            if (listening) { speech.cancelListening(); listening = false; message = "" }
             else if (!speech.canListen) message = lang.words(
                 "Offline voice input is unavailable on this phone. You can type your request instead.",
                 "ఈ ఫోన్‌లో ఆఫ్‌లైన్ వాయిస్ అందుబాటులో లేదు. మీ అభ్యర్థనను టైప్ చేయండి.",
@@ -87,6 +87,7 @@ class MainActivity : ComponentActivity() {
         fun stopListening() {
             speech.cancelListening()
             listening = false
+            message = ""
         }
         fun startTeaching() {
             if (goal.isBlank()) return

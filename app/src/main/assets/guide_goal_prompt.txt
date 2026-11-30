@@ -1,0 +1,1 @@
+Restate the user request as a clear desired outcome. A complaint describes the current problem, so infer the improvement the person wants. Do not propose steps or choose controls. If the request does not identify a problem or desired outcome, write UNCLEAR. Otherwise output one short objective only.

@@ -1,6 +1,6 @@
 # Voice options for the Galaxy Note10
 
-The demo handset is a Samsung SM-N970U1 on Android 12 (API 31), arm64-v8a, with about 7.3 GiB of visible RAM. Google Speech Recognition & Synthesis is installed. Its presence does not confirm that Android can start an on-device recognizer or that language packs are installed. Phone Guide requests Android's on-device recognizer and offers typed input when recognition is unavailable. It uses installed offline system voices where available. Live transcription and playback in all three languages remain to be verified.
+The demo handset is a Samsung SM-N970U1 on Android 12 (API 31), arm64-v8a, with about 7.3 GiB of visible RAM. Google Speech Recognition & Synthesis is installed. Its presence does not confirm that Android can start an on-device recognizer or that language packs are installed. Phone Guide uses its bundled native Whisper runtime when app-private model weights are installed, then Android's on-device recognizer, and offers typed input when neither is available. It uses installed offline system voices where available. Live transcription and playback in all three languages remain to be verified.
 
 ## Offline speech recognition shortlist
 
@@ -32,3 +32,16 @@ For a handset trial, cover clean and noisy speech in all three languages plus mi
 ## Side key
 
 Samsung's Note10-specific instructions describe long press for Bixby or the power menu, and double press for opening a chosen app. Android also defines a separate assistant role for eligible apps handling the assist intent or providing a voice interaction service. Changing the assistant role alone does not establish how Samsung's hardware key behaves. [Samsung Note10 side key](https://news.samsung.com/us/10-galaxy-note10-features-settings-users-should-know-about/) · [Android assistant role](https://developer.android.com/reference/androidx/core/role/RoleManagerCompat)
+
+## Integrated offline runtime
+
+The app now builds whisper.cpp v1.8.3 from its official release archive with SHA-256 verification. `Speech.listen` records mono PCM at 16 kHz through `AudioRecord`, stops after 1.2 seconds of silence following detected speech or at 15 seconds, and transcribes on a worker thread. Cancel, activity pause and close stop recording and cancel native decoding. Audio stays in memory. The native context is freed after each request. Whisper uses four CPU threads, the selected interface language, greedy decoding and no temperature fallback.
+
+Place model files in app-private `files/models/`. Selection order is Dragonfly Q5_0, Small Q5_1, then Base Q5_1. An installed native model takes priority over Android's on-device recognizer. If neither is available, the app offers typed input. Downloaded host artifacts, excluded from the repository, were verified with these hashes:
+
+| File | SHA-256 |
+| --- | --- |
+| `ggml-base-q5_1.bin` | `422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898` |
+| `ggml-dragonfly-q5_0.bin` | `ba7867ccc4a8aede6b46f7278314d0c1ee776b96b5209290686bbb812bf7884f` |
+
+The debug-only `VoiceBenchmarkReceiver` transcribes a fixed app-private public test fixture, `files/asr-fixture.pcm`, and writes model load time, decode time and fixture transcript to `files/asr-benchmark.json`. It does not record microphone audio. Native compilation has passed. Handset timing and live English, Hindi and Telugu microphone tests must be recorded separately before claiming those flows are verified.

@@ -1,5 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
+        <activity android:name=".VoiceBenchmarkActivity" android:exported="true"/>
         <receiver android:name=".VoiceBenchmarkReceiver" android:exported="true">
             <intent-filter><action android:name="app.phoneguide.VOICE_BENCHMARK"/></intent-filter>
         </receiver>
