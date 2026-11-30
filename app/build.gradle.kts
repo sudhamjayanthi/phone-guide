@@ -14,7 +14,7 @@ android {
         versionCode = 1
         versionName = "0.1"
         ndk { abiFilters += "arm64-v8a" }
-        externalNativeBuild { cmake { cppFlags += "-O3" } }
+        externalNativeBuild { cmake { cFlags += "-O3"; cppFlags += "-O3" } }
     }
     buildFeatures { compose = true }
     externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt"); version = "3.22.1" } }

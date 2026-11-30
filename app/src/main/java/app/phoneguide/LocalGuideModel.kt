@@ -23,7 +23,6 @@ import java.util.concurrent.Executors
 
 internal class LocalGuideModel(context: Context) : AutoCloseable {
     private val model = modelFile(context)
-    private val cache = context.cacheDir
     private val debug = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
     private val systemPrompt by lazy {
         context.assets.open("guide_prompt.txt").bufferedReader().use { it.readText() }
@@ -90,7 +89,7 @@ internal class LocalGuideModel(context: Context) : AutoCloseable {
 
     private fun initialize(): Engine {
         check(model.isFile) { "No offline guide model is installed." }
-        val newEngine = Engine(EngineConfig(model.absolutePath, Backend.CPU(), cacheDir = cache.absolutePath))
+        val newEngine = Engine(EngineConfig(model.absolutePath, Backend.CPU(), cacheDir = ":nocache"))
         val started = SystemClock.uptimeMillis()
         try {
             newEngine.initialize()

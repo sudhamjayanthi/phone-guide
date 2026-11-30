@@ -25,9 +25,31 @@ question. The initial three passes therefore do not establish usable guidance.
 
 Enabling native reasoning with a 256-token thinking budget and 512-token total
 output limit corrected the font case: `{"candidate_id":8,"instruction":"Tap
-Font size: Make larger","done":false}` in 33.8 seconds. Further reasoning checks
-and real phone latency are pending. The app still disables thinking until
-those checks establish the intended behavior.
+Font size: Make larger","done":false}` in 33.8 seconds. Reasoning still failed
+the completion and ambiguity cases in 30.5 and 49.0 seconds. The app therefore
+keeps thinking disabled.
+
+The app now asks the same model once per request to interpret the desired
+outcome before planning. The interpretation prompt has no control labels,
+app routes, or domain examples. It returned:
+
+| Original request | Model interpretation | Seconds |
+| --- | --- | --- |
+| The type is too small | The user wants the type size to be increased. | 9.7 |
+| Please fix this | UNCLEAR | 5.6 |
+| My phone battery isn't lasting | battery life improvement | 5.5 |
+
+The app caches the interpretation for the current request. An `UNCLEAR`
+response produces a localized clarifying question without choosing a control.
+Otherwise the positive objective becomes the planner's goal. A host check
+using the exact two-stage app prompts passed both the font direction case
+and the ambiguous request. The font planning step took 65.0 seconds during
+concurrent host build activity. An independently supplied battery objective
+also selected Battery, rather than reusing a font-specific route. These
+results establish a host behavior improvement; phone latency and the complete
+manual teaching flow still require verification. The previous completion
+fixture assumes any font increase satisfies a subjective readability request,
+which needs a clearer completion rule or a question to the person.
 
 ## Earlier LFM evaluation
 

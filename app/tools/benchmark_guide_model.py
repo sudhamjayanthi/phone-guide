@@ -11,6 +11,7 @@ import litert_lm as lm
 
 
 PROMPT = Path(__file__).resolve().parents[1] / "src/main/assets/guide_prompt.txt"
+GOAL_PROMPT = PROMPT.with_name("guide_goal_prompt.txt")
 SETTINGS = "Android Settings, main list"
 FONT = "Android Settings, Display size and text"
 LAUNCHER = "Android Launcher, All apps drawer"
@@ -34,8 +35,28 @@ CASES = [
 ]
 
 
-def run_case(engine, case, thinking=False):
+def run_case(engine, case, thinking=False, normalize=False):
     name, goal, surface, controls, expected_id, language, expected_done = case
+    print(f"START {name}", flush=True)
+    if normalize:
+        goal_started = time.monotonic()
+        with engine.create_conversation(
+            system_message=GOAL_PROMPT.read_text(encoding="utf-8"),
+            automatic_tool_calling=False,
+            thinking_config=lm.ThinkingConfig(enable_thinking=False),
+            sampler_config=lm.SamplerConfig(top_k=1, top_p=1.0, temperature=0.0),
+            max_output_tokens=45,
+        ) as conversation:
+            response = conversation.send_message(goal)
+        goal = "".join(item.get("text", "") for item in response["content"]).strip()
+        print(f"NORMALIZED {name} {time.monotonic() - goal_started:.1f}s", flush=True)
+        if goal == "UNCLEAR":
+            passed = expected_id is None and not expected_done
+            print(f"{'PASS' if passed else 'FAIL'} {name} model requested clarification", flush=True)
+            return passed
+        if not goal or len(goal) > 220 or "\n" in goal or "\r" in goal:
+            print(f"FAIL {name} invalid goal interpretation", flush=True)
+            return False
     data = {
         "goal": goal,
         "answer_language": language,
@@ -88,6 +109,7 @@ def main():
     parser.add_argument("model", type=Path, help="Path to the local .litertlm file")
     parser.add_argument("cases", nargs="*", help="Case names to run. Defaults to all cases.")
     parser.add_argument("--thinking", action="store_true", help="Evaluate bounded model reasoning before the answer.")
+    parser.add_argument("--normalize", action="store_true", help="Interpret the desired outcome before choosing a control, matching the app.")
     args = parser.parse_args()
     cases = [case for case in CASES if not args.cases or case[0] in args.cases]
     if not cases:
@@ -99,7 +121,7 @@ def main():
         passed = 0
         for case in cases:
             try:
-                passed += run_case(engine, case, args.thinking)
+                passed += run_case(engine, case, args.thinking, args.normalize)
             except Exception as error:
                 print(f"FAIL {case[0]} {error}", flush=True)
     print(f"{passed}/{len(cases)} passed fixture checks.", flush=True)

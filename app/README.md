@@ -37,13 +37,15 @@ adb -s SERIAL shell -T "run-as app.phoneguide sh -c 'mkdir -p files && cat > fil
 
 The adapter asks the model for one instruction, verifies any returned control ID against the current screen, and draws a non-touchable highlight. The person taps the control. The model sees structured labels from supported screens.
 
+The engine stays loaded during the session. Persistent CPU weight caching is disabled with LiteRT-LM's `:nocache` setting to avoid a second model-sized file on phones with little free storage. A fresh process still needs to prepare the model in memory.
+
 ## Verification
 
 The current phone teaching flow is not verified working. The reported handset behavior returns to the home screen and shows no available step. An APK build and passing unit tests do not establish successful phone guidance. Device inference, screen grounding, and recovery from this failure remain pending.
 
 `tools/teaching_smoke.py emulator-SERIAL` tests a typed font-size request through the launcher and Settings on a disposable Pixel emulator. It restores accessibility configuration and font scale. It requires an installed APK and model. Physical Galaxy Note10 compatibility, latency, and multilingual instruction accuracy require device testing.
 
-The [host benchmark](tools/benchmark_guide_model.py) runs the same prompt against synthetic screens using LiteRT-LM 0.19.0. Qwen3 passed three initial navigation checks, but failed subsequent font direction, completion, and ambiguity checks with thinking disabled. Native reasoning corrected the font direction case; further checks are pending. The earlier LFM model failed target grounding even with an exact-label protocol. [Model evaluation](docs/MODEL_EVALUATION.md) records the actual outputs. Android discards malformed responses and stale control IDs. Handset latency and the full teaching flow still need verification.
+The [host benchmark](tools/benchmark_guide_model.py) runs the same prompts against synthetic screens using LiteRT-LM 0.19.0. Use `--normalize` to match the app's once-per-request interpretation of the desired outcome. This corrected a font direction failure and made an ambiguous request ask a question instead of guessing a control. Three initial Qwen3 navigation checks also passed. [Model evaluation](docs/MODEL_EVALUATION.md) records the outputs, earlier failures, and remaining completion limitations. Android discards malformed responses and stale control IDs. Handset latency and the full teaching flow still need verification.
 
 The prompt uses separate instructions and screen data, brief examples, and a checked output schema. The app checks the returned object after generation. [Google prompt design guidance](https://aistudio.google.com/docs/prompting-strategies)
 
