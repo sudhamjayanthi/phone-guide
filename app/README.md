@@ -2,6 +2,8 @@
 
 Open this directory in Android Studio with Android SDK 35, NDK 27, CMake 3.22.1 and Java 17. The app requires Android 10 or later. Offline voice input uses a separate whisper.cpp model. Text input works without a speech model.
 
+The APK includes ARM64 libraries for phones and x86_64 libraries for an Android emulator. Both variants use the same native application and local model adapter.
+
 ```sh
 cd app
 ./gradlew assembleDebug testDebugUnitTest
@@ -32,8 +34,20 @@ SHA-256 `2a72330b504a6596d53a2c00923c57173b10f1b83e6a541213ffec08d1fc5de8`
 
 ```sh
 adb -s SERIAL install -r "build/outputs/apk/debug/Phone Guide-debug.apk"
-adb -s SERIAL shell -T "run-as app.phoneguide sh -c 'mkdir -p files && cat > files/guidemodel.litertlm.part && mv files/guidemodel.litertlm.part files/guidemodel.litertlm'" < Qwen3-1.7B_dynamic_wi4b32_afp32.litertlm
+adb -s SERIAL shell -T "run-as app.phoneguide sh -c 'mkdir -p files && cat > files/guidemodel.litertlm.part'" < Qwen3-1.7B_dynamic_wi4b32_afp32.litertlm
+adb -s SERIAL shell run-as app.phoneguide wc -c files/guidemodel.litertlm.part
+adb -s SERIAL shell run-as app.phoneguide sha256sum files/guidemodel.litertlm.part
 ```
+
+After the byte count and SHA-256 match the values above, activate the staged file:
+
+```sh
+adb -s SERIAL shell run-as app.phoneguide mv files/guidemodel.litertlm.part files/guidemodel.litertlm
+```
+
+Use `adb shell -T` for a streamed copy, or `adb push` followed by an app-private copy when device storage permits. The legacy `adb exec-in ... dd` transfer used in an earlier trial lost the final partial 512-byte block. A model with a mismatched hash must stay inactive.
+
+Keep downloaded models in the ignored `app/.local-models/` directory when working from the repository root. Temporary host directories may be cleared between sessions.
 
 The adapter asks the model for one instruction, verifies any returned control ID against the current screen, and draws a non-touchable highlight. The person taps the control. The model sees structured labels from supported screens.
 

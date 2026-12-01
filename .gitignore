@@ -3,6 +3,7 @@
 **/.cxx/
 *.litertlm
 ggml-*.bin
+app/.local-models/
 .idea/
 **/build/
 local.properties
