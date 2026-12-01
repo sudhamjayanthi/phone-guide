@@ -1,6 +1,8 @@
 services:
   android:
-    build: .
+    build:
+      context: .
+      target: apk-builder
     # Android's Linux NDK tools require x86-64, including on Apple Silicon hosts.
     platform: linux/amd64
     user: "${HOST_UID:-1000}:${HOST_GID:-1000}"

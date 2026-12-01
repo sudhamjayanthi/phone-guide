@@ -1,0 +1,6 @@
+services:
+  phone-guide:
+    devices:
+      - /dev/kvm:/dev/kvm
+    environment:
+      EMULATOR_ACCEL: "on"

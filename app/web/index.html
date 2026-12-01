@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Phone Guide · Android</title><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script></head>
+<body>
+  <header><h1>Phone Guide</h1><p>The actual Android app. Every tap is yours.</p></header>
+  <main>
+    <section class="display" aria-label="Live Android emulator">
+      <p id="status" role="status">Connecting to Android…</p>
+      <img id="android" alt="Live screen of the Android emulator. Click to tap, drag to swipe." draggable="false" hidden>
+      <div id="waiting"><span aria-hidden="true">◒</span><h2>Starting Android</h2><p>The real emulator screen will appear here. Software emulation may take several minutes or fail on this host. Startup details are in the Docker logs.</p></div>
+    </section>
+    <aside>
+      <h2>You stay in control.</h2><p>Click the live screen to tap. Drag to swipe. Phone Guide's instructions and highlights come from the Android app itself.</p>
+      <nav aria-label="Android navigation"><button data-key="BACK">Back</button><button data-key="HOME">Home</button><button data-key="APP_SWITCH">Recent apps</button></nav>
+      <form id="text-form"><label for="text">Send text to the selected Android field</label><textarea id="text" rows="3" maxlength="500" placeholder="Tap a text field on the phone first"></textarea><button type="submit">Send text</button><button type="button" data-key="DEL">Backspace</button><button type="button" data-key="ENTER">Enter</button></form>
+      <p class="note">Direct entry supports English text. Use Android's on-screen keyboard for other languages. This browser mirror does not forward your microphone; live browser voice input is not supported.</p>
+      <p class="note">This is a disposable Android emulator, not a connection to your personal phone. It shows the actual APK, including its real loading states and errors.</p>
+      <p id="error" role="alert"></p>
+    </aside>
+  </main>
+</body></html>

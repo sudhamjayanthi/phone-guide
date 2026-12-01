@@ -2,6 +2,7 @@
 .kotlin
 .cxx
 .venv
+.local-models
 build
 artifacts
 local.properties

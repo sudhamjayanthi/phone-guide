@@ -2,6 +2,14 @@
 
 Phone Guide helps older adults and anyone who wants to become more confident using an Android phone. Say or type what you want to do in Telugu, Hindi, or English. The guide gives one instruction at a time and can highlight the next control on supported screens.
 
+## Try the app
+
+```sh
+docker compose up --build
+```
+
+Open [Phone Guide](http://localhost:3000) to view and manually control the actual Android APK in a disposable emulator. No API keys or `.env` file are needed. The first run builds the APK and downloads Android plus a checksum-verified 977 MB model. Default software emulation is experimental and can be very slow; Linux KVM acceleration is recommended. Browser microphone forwarding is not implemented. The host emulator mirror was verified; container boot remains unverified. [Setup and limits](app/web/README.md).
+
 ## Approach
 
 - An on-device language model uses the goal and the current screen to suggest the next step. Speech recognition runs separately on the phone.

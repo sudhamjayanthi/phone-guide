@@ -1,0 +1,14 @@
+services:
+  phone-guide:
+    build:
+      context: ./app
+      target: android-browser
+    platform: linux/amd64
+    ports:
+      - "3000:3000"
+    volumes:
+      - guide-models:/models
+    shm_size: 2gb
+    init: true
+volumes:
+  guide-models:
