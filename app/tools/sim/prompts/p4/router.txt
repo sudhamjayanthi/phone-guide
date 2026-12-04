@@ -9,4 +9,3 @@ type:
 
 implied_requirements: ask what each word implies beyond the obvious. For example, someone who wants to record a video of the garden needs the camera's video mode, not photo mode. Think about which way a camera must face, which direction a change goes, which person or contact, which mode.
 done_when must list EVERYTHING that has to be true at the end, including requirements that follow from the meaning of their words. Think about what each word implies about the phone's settings or mode (for example who or what the camera must face, which direction a change goes, which person or contact).
-For anything that changes a setting, done_when must also say the change has been saved or applied on the phone (a preview or a moved slider is not enough), and for anything that starts something (a call, a photo, a recording) that it has actually started or been captured.
