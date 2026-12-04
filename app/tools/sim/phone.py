@@ -151,7 +151,7 @@ class Phone:
             else:
                 shutter = C("Start recording", kind="button", tap=lambda a: None)
             ctr = [C("Settings", hint="gear icon, camera settings", kind="button"), C("Flash", hint="Off", kind="button"), C("Timer", hint="Off", kind="button"),
-                   C("Switch cameras", hint="front or back", kind="button", tap=lambda a: st.__setitem__("front", not st["front"])),
+                   C("Switch cameras", hint="currently using the " + ("front" if st["front"] else "back") + " camera", kind="button", tap=lambda a: st.__setitem__("front", not st["front"])),
                    C("Photo", hint="camera mode" + (", selected" if st["cam_mode"] == "Photo" else ""), kind="item", tap=lambda a: st.__setitem__("cam_mode", "Photo")),
                    C("Video", hint="camera mode" + (", selected" if st["cam_mode"] == "Video" else ""), kind="item", tap=lambda a: st.__setitem__("cam_mode", "Video")),
                    C("More", hint="more camera modes", kind="item"), shutter,
@@ -185,6 +185,15 @@ class Phone:
         if s in ("private",):
             return ctr
         return ctr + nav
+
+    def device_state(self):
+        """System-level state Android exposes (Settings.System, AudioManager, WifiManager, MediaStore)."""
+        s = self.s
+        return {"text size level": s["font"], "screen brightness level": s["bright"], "ringtone volume level": s["vol_ring"],
+                "media volume level": s["vol_media"], "call volume level": s["vol_call"], "sound mode": s["sound"],
+                "Wi-Fi": "on" if s["wifi"] else "off", "Bluetooth": "on" if s["bt"] else "off",
+                "flashlight": "on" if s["torch"] else "off", "photos in gallery": s["photos"],
+                "active call": s["call"] or "none", "active video call": s["vcall"] or "none"}
 
     def surface(self):
         names = {"home": "Home screen", "drawer": "All apps list", "quick": "Quick settings panel", "settings": "Settings",
