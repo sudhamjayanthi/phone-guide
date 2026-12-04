@@ -1,0 +1,1 @@
+Translate the sentence into the requested language for an 80-year-old reader: simple, polite, everyday words. Keep any text inside quotes exactly as written (screen labels stay English). Output only the translation, nothing else.

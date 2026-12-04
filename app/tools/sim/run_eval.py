@@ -68,11 +68,13 @@ def resolve(controls, target):
         return None
     t = target.strip().lower()
     base = lambda c: c["label"].split(", ")[0].lower()
-    for match in (lambda c: c["label"].lower() == t, lambda c: base(c) == t, lambda c: base(c).startswith(t) or t.startswith(base(c))):
+    import difflib
+    for match in (lambda c: c["label"].lower() == t, lambda c: c.get("hint", "").lower() == t, lambda c: base(c) == t, lambda c: base(c).startswith(t) or t.startswith(base(c))):
         hits = [c["id"] for c in controls if match(c)]
         if len(hits) == 1:
             return hits[0]
-    return None
+    near = [c["id"] for c in controls if difflib.SequenceMatcher(None, base(c), t).ratio() >= 0.85]
+    return near[0] if len(near) == 1 else None
 
 
 def localized(lang, text):
